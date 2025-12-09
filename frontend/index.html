@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PM Internship Recommendation System</title>
+
+<style>
+  body { font-family: Arial, sans-serif; margin:0; background:#eef2f3; }
+  header{ background:#2c3e50; color:white; padding:18px; text-align:center;}
+  nav{ background:#34495e; padding:10px; display:flex; justify-content:center; gap:16px; }
+  nav a{ color:white; text-decoration:none; font-weight:600; cursor:pointer;}
+  nav a:hover{text-decoration:underline;}
+
+  /* Reduced width for input boxes */
+  .form-box { 
+    width:40%;      /* Reduced from 70% */
+    margin:auto; 
+  }
+
+  input, select { 
+    width:90%;      /* Smaller input fields */
+    padding:10px; 
+    margin:8px 0; 
+    border:1px solid #ccc; 
+    border-radius:6px; 
+  }
+
+  .input-group { position: relative; }
+  .eye-icon { position:absolute; right:12px; top:50%; transform:translateY(-50%); cursor:pointer; user-select:none; font-size:18px; }
+
+  .container{ width:90%; max-width:900px; margin:18px auto; background:white; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.08);}
+  button{ padding:12px; border:none; background:#2980b9; color:white; border-radius:6px; cursor:pointer; font-size:15px; width:90%; }
+  button:disabled{ background:#95a5a6; cursor:not-allowed;}
+  .hidden{ display:none; }
+  .card{ background:#f0f6ff; padding:12px; margin:10px 0; border-left:5px solid #2980b9; border-radius:8px;}
+  .error{ background:#ffe6e6; color:#d63031; padding:8px; border-radius:6px; }
+  .success{ background:#e6ffe6; color:#00a86b; padding:8px; border-radius:6px; }
+  .small { font-size:13px; color:#555; }
+</style>
+
+</head>
+<body>
+
+<header><h1>AI-Based Internship Recommendation System</h1></header>
+
+<nav>
+  <a onclick="ensureAuthState(); showSection('home')">Home</a>
+  <a id="navSignup" onclick="showSection('signup')">Signup</a>
+  <a id="navLogin" onclick="showSection('login')">Login</a>
+  <a id="navLogout" class="hidden" onclick="logout()">Logout</a>
+  <a onclick="showSection('admin')">Admin</a>
+</nav>
+
+<!-- HOME -->
+<div class="container" id="home">
+  <h2>Find Internships</h2>
+  <div class="form-box">
+      <label>Name</label><input id="name" placeholder="Your name" />
+      <label>Education</label><input id="education" placeholder="e.g., B.Tech" />
+      <label>Skills</label><input id="skills" placeholder="e.g., Python, Communication" />
+      <label>Sector</label>
+      <select id="sector">
+        <option value="IT">IT / Software</option>
+        <option value="Education">Education</option>
+        <option value="Management">Management</option>
+        <option value="Design">Design</option>
+      </select>
+      <label>Preferred Location</label><input id="location" placeholder="City" />
+      <button id="recommendBtn" onclick="generateRecommendations()">Get Recommendations</button>
+  </div>
+  <div id="loading" class="hidden"><p class="small">Searching...</p></div>
+  <div id="results"></div>
+</div>
+
+<!-- SIGNUP -->
+<div class="container hidden" id="signup">
+  <h2>Create account</h2>
+  <div class="form-box">
+      <label>Full name</label><input id="su_name" placeholder="Full name"/>
+      <label>Email</label><input id="su_email" placeholder="Email"/>
+      <label>Password</label>
+      <div class="input-group">
+        <input id="su_password" type="password" placeholder="Password"/>
+        <span class="eye-icon" onclick="toggleEye('su_password')">👁</span>
+      </div>
+      <label>Confirm password</label>
+      <div class="input-group">
+        <input id="su_password2" type="password" placeholder="Confirm password"/>
+        <span class="eye-icon" onclick="toggleEye('su_password2')">👁</span>
+      </div>
+      <button onclick="signup()">Signup</button>
+      <p class="small">Already registered? <a onclick="showSection('login')">Login</a></p>
+      <div id="signupMessage"></div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="container hidden" id="login">
+  <h2>Login</h2>
+  <div class="form-box">
+      <label>Email</label><input id="li_email" placeholder="Email"/>
+      <label>Password</label>
+      <div class="input-group">
+        <input id="li_password" type="password" placeholder="Password"/>
+        <span class="eye-icon" onclick="toggleEye('li_password')">👁</span>
+      </div>
+      <button onclick="login()">Login</button>
+      <p class="small"><a onclick="showSection('forgot')">Forgot Password?</a></p>
+      <div id="loginMessage"></div>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD -->
+<div class="container hidden" id="forgot">
+  <h2>Forgot Password</h2>
+  <div class="form-box">
+      <label>Email</label><input id="fp_email" placeholder="Your email"/>
+      <button onclick="sendOTPForgot()">Send OTP</button>
+      <div id="otpBox" class="hidden">
+        <label>Enter OTP</label><input id="fp_otp" placeholder="OTP"/>
+        <label>New password</label>
+        <div class="input-group">
+          <input id="fp_pass" type="password" placeholder="New password"/>
+          <span class="eye-icon" onclick="toggleEye('fp_pass')">👁</span>
+        </div>
+        <button onclick="verifyOTPForgot()">Verify & Reset</button>
+      </div>
+      <div id="fpMessage"></div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="container hidden" id="admin">
+  <h2>Admin Panel (protected)</h2>
+  <div class="form-box">
+      <label>Internship Title</label><input id="adminTitle"/>
+      <label>Sector</label><input id="adminSector"/>
+      <label>Location</label><input id="adminLocation"/>
+      <button onclick="addInternship()">Add Internship</button>
+      <div id="adminMessage"></div>
+  </div>
+  <h3>Database</h3>
+  <div id="adminList"></div>
+</div>
+
+<script>
+const API_BASE = 'http://127.0.0.1:5000';
+
+function showSection(id){
+  ['home','signup','login','forgot','admin'].forEach(s=> document.getElementById(s).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function ensureAuthState(){
+  const token = localStorage.getItem('jwt');
+  document.getElementById('navSignup').classList.toggle('hidden', !!token);
+  document.getElementById('navLogin').classList.toggle('hidden', !!token);
+  document.getElementById('navLogout').classList.toggle('hidden', !token);
+}
+ensureAuthState();
+
+function toggleEye(id){
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+async function signup(){
+  const name = document.getElementById('su_name').value;
+  const email = document.getElementById('su_email').value;
+  const password = document.getElementById('su_password').value;
+  try{
+    const res = await fetch(`${API_BASE}/register`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({name, email, password})
+    });
+    if(res.ok){
+      document.getElementById('signupMessage').innerText = 'Registered successfully';
+      showSection('login');
+    } else {
+      document.getElementById('signupMessage').innerText = 'Registration failed';
+    }
+  }catch(e){ document.getElementById('signupMessage').innerText = e.message }
+}
+
+async function login(){
+  const email = document.getElementById('li_email').value;
+  const password = document.getElementById('li_password').value;
+  try{
+    const res = await fetch(`${API_BASE}/login`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password})
+    });
+    if(res.ok){
+      const data = await res.json();
+      // backend currently returns user object; store a minimal marker
+      localStorage.setItem('jwt', 'logged');
+      ensureAuthState();
+      showSection('home');
+    } else {
+      document.getElementById('loginMessage').innerText = 'Login failed';
+    }
+  }catch(e){ document.getElementById('loginMessage').innerText = e.message }
+}
+
+function logout(){ localStorage.removeItem('jwt'); ensureAuthState(); showSection('login'); }
+
+function sendOTPForgot(){ document.getElementById('fpMessage').innerText = 'Not yet implemented'; }
+function verifyOTPForgot(){ document.getElementById('fpMessage').innerText = 'Not yet implemented'; }
+
+async function addInternship(){
+  const title = document.getElementById('adminTitle').value;
+  const company = document.getElementById('adminSector').value || 'Company';
+  const location = document.getElementById('adminLocation').value;
+  try{
+    const res = await fetch(`${API_BASE}/internships`, {
+      method:'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({title, company, location})
+    });
+    const data = await res.json();
+    document.getElementById('adminMessage').innerText = data.message || data.error;
+    await loadAdminList();
+  }catch(e){ document.getElementById('adminMessage').innerText = e.message }
+}
+
+async function fetchInternships(){
+  try{
+    const res = await fetch(`${API_BASE}/internships`);
+    const list = await res.json();
+    const results = document.getElementById('results');
+    results.innerHTML = '';
+    if(Array.isArray(list)){
+      list.forEach(i=>{
+        const el = document.createElement('div'); el.className='card';
+        el.innerHTML = `<h4>${i.title}</h4><p class="small">${i.company} • ${i.duration || ''}</p><p>${i.description||''}</p>`;
+        results.appendChild(el);
+      });
+    }
+  }catch(e){ console.error(e) }
+}
+
+async function generateRecommendations(){
+  const education = document.getElementById('education').value;
+  const skills = document.getElementById('skills').value;
+  const experience = '';
+  try{
+    document.getElementById('loading').classList.remove('hidden');
+    const res = await fetch(`${API_BASE}/recommend`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({skills, education, experience})
+    });
+    const data = await res.json();
+    document.getElementById('loading').classList.add('hidden');
+    const results = document.getElementById('results'); results.innerHTML='';
+    const recs = data.recommendations || [];
+    if(recs.length && typeof recs[0] === 'object'){
+      recs.forEach(i=>{ const el=document.createElement('div'); el.className='card'; el.innerHTML=`<h4>${i.title}</h4><p class="small">${i.company}</p><p>${i.description||''}</p>`; results.appendChild(el); });
+    } else if(recs.length){
+      // if backend returned titles only, display titles
+      recs.forEach(t=>{ const el=document.createElement('div'); el.className='card'; el.innerHTML=`<h4>${t}</h4>`; results.appendChild(el); });
+    } else {
+      results.innerHTML = '<p class="small">No recommendations</p>';
+    }
+  }catch(e){ document.getElementById('loading').classList.add('hidden'); document.getElementById('results').innerText = e.message }
+}
+
+// Admin list
+async function loadAdminList(){
+  try{
+    const res = await fetch(`${API_BASE}/internships`);
+    const list = await res.json();
+    const container = document.getElementById('adminList'); container.innerHTML = '';
+    list.forEach(i=>{ const el = document.createElement('div'); el.className='card'; el.innerHTML=`<strong>${i.title}</strong> — ${i.company}`; container.appendChild(el); });
+  }catch(e){ console.error(e) }
+}
+
+// Initial load
+fetchInternships(); loadAdminList();
+
+</script>
+
+</body>
+</html>
+
+
